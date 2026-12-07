@@ -170,6 +170,7 @@
   .btn-apagar-sel { margin-left:auto; background:#3a1414; color:#ff6b6b; border:1px solid #5a1f1f; padding:8px 14px; border-radius:8px; font-family:inherit; font-weight:600; font-size:13px; cursor:pointer; }
   .btn-apagar-sel:disabled { opacity:.45; cursor:default; }
   .btn-apagar-sel:not(:disabled):hover { background:#4a1a1a; }
+#est-hierarquia-v2{margin:32px 0}.hv-hint{color:var(--muted);font-size:13px;margin:8px 0 18px}.hv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.hv-card{min-width:0;background:#151515;border:1px solid #303030;border-top:3px solid var(--hv-color);border-radius:12px;padding:14px}.hv-grid>details[open]{grid-column:1/-1}.hv-summary{display:block;list-style:none}.hv-summary::-webkit-details-marker{display:none}details>.hv-summary{cursor:pointer}details>.hv-summary .hv-title:after{content:'+';color:var(--hv-color);font-size:20px}details[open]>.hv-summary .hv-title:after{content:'−'}.hv-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--hv-color);font-size:16px}.hv-title strong{flex:1}.hv-count{font-size:11px;color:#aaa;white-space:nowrap}.hv-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hv-metric-head{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#bbb}.hv-metric-head strong{font-size:17px;color:#eee}.hv-track{height:8px;background:#303030;border-radius:6px;overflow:hidden;margin:6px 0}.hv-fill{height:100%;border-radius:6px}.hv-metric small{font-size:11px;color:#aaa}.hv-nested{display:grid;gap:10px;margin-top:14px;padding-left:12px;border-left:1px solid #383838}.hv-nested .hv-card{background:#101010;border-top-width:1px;border-left:3px solid var(--hv-color)}@media(max-width:720px){.hv-grid{grid-template-columns:1fr}.hv-metrics{gap:8px}.hv-title{font-size:14px}}
 </style>
 </head>
 <body>
@@ -267,7 +268,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Sub-matéria <span class="optional">(opcional)</span></label>
-      <input type="text" class="form-input" id="f-submateria" placeholder="Ex: Concordância verbal, Tratados internacionais...">
+      <input type="text" class="form-input" id="f-submateria" list="f-subs" placeholder="Ex: Concordância verbal, Tratados internacionais..."><div style="margin-top:12px"><label>Tópico</label><input class="form-input" id="f-topico" list="f-topicos"><datalist id="f-topicos"></datalist><label>Origem</label><select class="form-select" id="f-origem"><option>CACD</option><option>Livro</option></select><datalist id="f-subs"></datalist></div>
     </div>
     <div class="form-group">
       <label class="form-label">Texto de apoio <span class="optional">(opcional)</span></label>
@@ -275,7 +276,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Enunciado da questão</label>
-      <textarea class="form-textarea" id="f-enunciado" placeholder="Digite o enunciado da questão..." style="min-height:110px"></textarea>
+      <textarea class="form-textarea" id="f-enunciado" placeholder="Digite o enunciado da questão..." style="min-height:110px"></textarea><div style="margin-top:12px"><label for="f-comentario">Comentário do gabarito (opcional)</label><textarea class="form-input" id="f-comentario" rows="4" placeholder="Explicação exibida após responder"></textarea></div>
     </div>
     <div class="form-group">
       <label class="form-label">Gabarito</label>
@@ -310,7 +311,7 @@
       <option>Direito</option><option>Inglês</option><option>Espanhol</option>
       <option>Economia</option><option>Política Internacional</option>
     </select>
-    <select class="form-select" id="sim-ano" style="width:auto" onchange="carregarSimulado()">
+    <select class="form-select" id="sim-sub" onchange="carregarSimulado()" aria-label="Submatéria"></select><select class="form-select" id="sim-top" onchange="carregarSimulado()" aria-label="Tópico"></select><select class="form-select" id="sim-origem" onchange="carregarSimulado()" aria-label="Origem"><option value="">Todas as origens</option><option>CACD</option><option>Livro</option></select><select class="form-select" id="sim-ano" style="width:auto" onchange="carregarSimulado()">
       <option value="">Todos os anos</option>
     </select>
     <select class="form-select" id="sim-vistas" style="width:auto" onchange="carregarSimulado()">
@@ -344,7 +345,7 @@
       <option>Direito</option><option>Inglês</option><option>Espanhol</option>
       <option>Economia</option><option>Política Internacional</option>
     </select>
-    <select class="form-select" id="est-ano" style="width:auto" onchange="renderEstatisticas()">
+    <select class="form-select" id="est-sub" onchange="renderEstatisticas()" aria-label="Submatéria"></select><select class="form-select" id="est-top" onchange="renderEstatisticas()" aria-label="Tópico"></select><select class="form-select" id="est-origem" onchange="renderEstatisticas()" aria-label="Origem"><option value="">Todas as origens</option><option>CACD</option><option>Livro</option></select><select class="form-select" id="est-ano" style="width:auto" onchange="renderEstatisticas()">
       <option value="">Todos os anos</option>
     </select>
   </div>
@@ -404,7 +405,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Sub-matéria <span class="optional">(opcional)</span></label>
-      <input type="text" class="form-input" id="e-submateria">
+      <input type="text" class="form-input" id="e-submateria" list="e-subs"><div style="margin-top:12px"><label>Tópico</label><input class="form-input" id="e-topico" list="e-topicos"><datalist id="e-topicos"></datalist><label>Origem</label><select class="form-select" id="e-origem"><option>CACD</option><option>Livro</option></select><datalist id="e-subs"></datalist></div>
     </div>
     <div class="form-group">
       <label class="form-label">Texto de apoio <span class="optional">(opcional)</span></label>
@@ -412,7 +413,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Enunciado</label>
-      <textarea class="form-textarea" id="e-enunciado" style="min-height:110px"></textarea>
+      <textarea class="form-textarea" id="e-enunciado" style="min-height:110px"></textarea><div style="margin-top:12px"><label for="e-comentario">Comentário do gabarito (opcional)</label><textarea class="form-input" id="e-comentario" rows="4" placeholder="Explicação exibida após responder"></textarea></div>
     </div>
     <div class="form-group">
       <label class="form-label">Gabarito</label>
@@ -478,7 +479,7 @@ async function buscarTodos(tabela, coluna, ascendente) {
     const { data, error } = await sb.from(tabela).select('*')
       .order(coluna, { ascending: ascendente })
       .range(de, de + PAGINA - 1);
-    if (error) { console.error('Erro ao carregar ' + tabela + ':', error); break; }
+    if (error) { throw new Error('Erro ao carregar '+tabela+': '+error.message); }
     todos = todos.concat(data || []);
     if (!data || data.length < PAGINA) break; // última página
     de += PAGINA;
@@ -487,8 +488,8 @@ async function buscarTodos(tabela, coluna, ascendente) {
 }
 
 async function carregarDados() {
-  questoes = await buscarTodos('questoes', 'created_at', true);
-  respostas = await buscarTodos('respostas', 'respondida_em', false);
+  try { const [q,r]=await Promise.all([buscarTodos('questoes','created_at',true),buscarTodos('respostas','respondida_em',false)]);questoes=q;respostas=r; } catch(e){toast(e.message,'error');return;}
+  atualizarCadastro('f');
   renderQuestoes();
   renderHome();
   renderRevisao();
@@ -497,7 +498,7 @@ async function carregarDados() {
 }
 
 function popularFiltroAnos() {
-  const anos = [...new Set(questoes.map(q => q.ano))].sort((a,b) => b-a);
+  const anos = [...new Set(questoes.filter(q=>q.ano!=null).map(q => q.ano))].sort((a,b) => b-a);
   ['sim-ano','est-ano'].forEach(id => {
     const sel = document.getElementById(id);
     sel.innerHTML = '<option value="">Todos os anos</option>';
@@ -577,6 +578,7 @@ function processarCSV(file) {
 
 async function importarCSV() {
   if (!csvDados.length) return;
+  if(csvDados.some(r=>!r.materia||!r.submateria||!r.topico||!['CACD','Livro'].includes(r.origem)||!['certo','errado'].includes((r.gabarito||'').toLowerCase())||(r.origem==='CACD'&&!/^\\d{4}$/.test(r.ano||'')))) {toast('CSV inválido: confira matéria, submatéria, tópico, origem, ano e gabarito.', 'error');return;}
   const btn = document.getElementById('btn-importar');
   const prog = document.getElementById('csv-progresso');
   const progTxt = document.getElementById('csv-progresso-txt');
@@ -588,10 +590,13 @@ async function importarCSV() {
   let inseridas = 0, erros = 0;
   for (let i = 0; i < csvDados.length; i += LOTE) {
     const lote = csvDados.slice(i, i + LOTE).map(r => ({
-      ano: parseInt(r.ano) || new Date().getFullYear(),
+      ano: r.origem==='Livro'?null:Number(r.ano),
+      topico:r.topico,
+      origem:r.origem,
       materia: r.materia,
       submateria: r.submateria || null,
       apoio: r.apoio || null,
+      comentario: r.comentario || null,
       enunciado: r.enunciado,
       gabarito: r.gabarito.toLowerCase().startsWith('c') ? 'certo' : 'errado'
     }));
@@ -638,16 +643,18 @@ function selectGabaritoEdit(v) {
 
 // SALVAR QUESTÃO
 async function salvarQuestao() {
+  if (!validarClassificacao('f')) return;
   const enunciado = document.getElementById('f-enunciado').value.trim();
   if (!enunciado) { toast('Preencha o enunciado', 'error'); return; }
   if (!gabaritoSelecionado) { toast('Selecione o gabarito', 'error'); return; }
   const btn = document.getElementById('btn-salvar');
   btn.textContent = 'Salvando...'; btn.disabled = true;
   const { error } = await sb.from('questoes').insert({
-    ano: parseInt(document.getElementById('f-ano').value),
+    ...classificacaoForm('f'),
     materia: document.getElementById('f-materia').value,
     submateria: document.getElementById('f-submateria').value.trim() || null,
     apoio: document.getElementById('f-apoio').value.trim() || null,
+    comentario: document.getElementById('f-comentario').value.trim() || null,
     enunciado,
     gabarito: gabaritoSelecionado
   });
@@ -656,7 +663,9 @@ async function salvarQuestao() {
   toast('Questão salva!', 'success');
   document.getElementById('f-enunciado').value = '';
   document.getElementById('f-apoio').value = '';
+  document.getElementById('f-comentario').value = '';
   document.getElementById('f-submateria').value = '';
+  document.getElementById('f-topico').value='';
   selectGabarito('');
   await carregarDados();
 }
@@ -775,7 +784,11 @@ function abrirEditar(id) {
   document.getElementById('e-ano').value = q.ano;
   document.getElementById('e-materia').value = q.materia;
   document.getElementById('e-submateria').value = q.submateria || '';
+  document.getElementById('e-topico').value=q.topico||'';
+  document.getElementById('e-origem').value=q.origem||'CACD';
+  atualizarCadastro('e');
   document.getElementById('e-apoio').value = q.apoio || '';
+  document.getElementById('e-comentario').value = q.comentario || '';
   document.getElementById('e-enunciado').value = q.enunciado;
   selectGabaritoEdit(q.gabarito);
   document.getElementById('modal-editar').classList.add('open');
@@ -785,15 +798,17 @@ function fecharModal() {
   editandoId = null;
 }
 async function salvarEdicao() {
+  if (!validarClassificacao('e')) return;
   if (!editandoId) return;
   const enunciado = document.getElementById('e-enunciado').value.trim();
   if (!enunciado) { toast('Preencha o enunciado', 'error'); return; }
   if (!gabaritoEditSelecionado) { toast('Selecione o gabarito', 'error'); return; }
   const { error } = await sb.from('questoes').update({
-    ano: parseInt(document.getElementById('e-ano').value),
+    ...classificacaoForm('e'),
     materia: document.getElementById('e-materia').value,
     submateria: document.getElementById('e-submateria').value.trim() || null,
     apoio: document.getElementById('e-apoio').value.trim() || null,
+    comentario: document.getElementById('e-comentario').value.trim() || null,
     enunciado,
     gabarito: gabaritoEditSelecionado
   }).eq('id', editandoId);
@@ -806,11 +821,12 @@ function cancelarEdicao() { fecharModal(); }
 
 // SIMULADO
 function carregarSimulado() {
+  atualizarHierarquia('sim');
   const mat = document.getElementById('sim-materia').value;
   const ano = document.getElementById('sim-ano').value;
   const vistas = document.getElementById('sim-vistas').value;
   const idsRespondidas = new Set(respostas.map(r => r.questao_id));
-  let pool = [...questoes];
+  let pool = filtrarHierarquia('sim', questoes);
   if (mat) pool = pool.filter(q => q.materia === mat);
   if (ano) pool = pool.filter(q => String(q.ano) === ano);
 
@@ -884,8 +900,9 @@ async function responder(resp) {
   simRespondida = true;
   const q = simuladoQuestoes[simIdx];
   const acertou = resp === q.gabarito;
-  await sb.from('respostas').insert({ questao_id: q.id, acertou });
-  respostas.unshift({ questao_id: q.id, acertou, respondida_em: new Date().toISOString() });
+  const {data,error}=await sb.from('respostas').insert({questao_id:q.id,acertou}).select().single();
+  if(error||!data){simRespondida=false;toast('Não foi possível salvar a resposta. Tente novamente.', 'error');return;}
+  respostas.unshift(data);
   document.getElementById('sim-btns').style.display = 'none';
   const res = document.getElementById('sim-resultado');
   res.style.display = 'block';
@@ -896,6 +913,7 @@ async function responder(resp) {
       <div class="gabarito-reveal" style="color:var(--muted)">Gabarito: <strong style="color:${q.gabarito==='certo'?'var(--green)':'var(--red)'}">${q.gabarito==='certo'?'Certo':'Errado'}</strong></div>
       <button class="btn-next" onclick="proximaQuestao()">Próxima →</button>
     </div>`;
+  if(q.comentario){const box=document.createElement('div');box.style.cssText='padding:16px;margin:12px 0;background:var(--bg3);border:1px solid var(--border);border-radius:10px;text-align:left;white-space:pre-wrap';const heading=document.createElement('strong');heading.textContent='Comentário do gabarito';const body=document.createElement('div');body.style.marginTop='8px';body.textContent=q.comentario;box.append(heading,body);const next=res.querySelector('.btn-next');next.before(box);}
   renderHome();
 }
 
@@ -927,8 +945,7 @@ function renderHome() {
 
 // REVISÃO
 function renderRevisao() {
-  const erradasIds = [...new Set(respostas.filter(r => !r.acertou).map(r => r.questao_id))];
-  const erradas = questoes.filter(q => erradasIds.includes(q.id));
+  const erradas = questoes.filter(q=>precisaRevisao(q.id));
   const list = document.getElementById('revisao-list');
   if (!erradas.length) {
     list.innerHTML = '<div class="empty-state"><h3>Nenhuma questão para revisar</h3><p>Continue fazendo simulados!</p></div>';
@@ -964,9 +981,10 @@ function corMateria(m) { return MATERIA_CORES[m] || '#888'; }
 
 // ESTATÍSTICAS
 function renderEstatisticas() {
+  atualizarHierarquia('est');
   const mat = document.getElementById('est-materia')?.value || '';
   const ano = document.getElementById('est-ano')?.value || '';
-  let qpool = [...questoes];
+  let qpool = filtrarHierarquia('est', questoes);
   if (mat) qpool = qpool.filter(q => q.materia === mat);
   if (ano) qpool = qpool.filter(q => String(q.ano) === ano);
   const qIds = new Set(qpool.map(q => q.id));
@@ -986,6 +1004,7 @@ function renderEstatisticas() {
     <div class="stat-card"><div class="stat-label">Aproveitamento</div><div class="stat-value" style="color:${pct>=meta?'var(--green)':'var(--red)'}">${total?pct+'%':'—'}</div></div>
   `;
 
+  renderHierarquiaStats(qpool, pool);
   // Meta status
   const metaStatus = document.getElementById('meta-status');
   if (metaStatus) {
@@ -1111,6 +1130,74 @@ function renderEstatisticas() {
 
 document.getElementById('meta-input')?.addEventListener('input', renderEstatisticas);
 
+function atualizarHierarquia(p) {
+ const el = k => document.getElementById(p+'-'+k);
+ const fill = (node, values, label) => {
+   const old=node.value; node.replaceChildren(new Option(label,''));
+   [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(v=>node.add(new Option(v,v)));
+   if ([...node.options].some(o=>o.value===old)) node.value=old;
+ };
+ const qs=questoes.filter(q=>!el('materia').value||q.materia===el('materia').value);
+ fill(el('sub'),qs.map(q=>q.submateria),'Todas as submatérias');
+ fill(el('top'),qs.filter(q=>!el('sub').value||q.submateria===el('sub').value).map(q=>q.topico),'Todos os tópicos');
+ el('ano').disabled=el('origem').value==='Livro';
+ if(el('ano').disabled) el('ano').value='';
+}
+function filtrarHierarquia(p,qs) {
+ const val=k=>document.getElementById(p+'-'+k).value;
+ return qs.filter(q=>(!val('sub')||q.submateria===val('sub'))&&(!val('top')||q.topico===val('top'))&&(!val('origem')||q.origem===val('origem')));
+}
+function renderHierarquiaStats(qs,rs) {
+ const anchor=document.getElementById('est-barras-materia');
+ let root=document.getElementById('est-hierarquia-v2');
+ if(!root){root=document.createElement('section');root.id='est-hierarquia-v2';anchor.after(root);}
+ const opened=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.path));
+ root.replaceChildren();
+ const h=document.createElement('h3');h.textContent='Desempenho e cobertura por classificação';root.append(h);
+ const hint=document.createElement('p');hint.className='hv-hint';hint.textContent='Expanda uma matéria para explorar submatérias e tópicos. Cobertura = questões únicas respondidas.';root.append(hint);
+ const byId=new Map();rs.forEach(r=>{if(!byId.has(r.questao_id))byId.set(r.questao_id,[]);byId.get(r.questao_id).push(r);});
+ const node=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
+ function metric(label,value,pct,color,detail){
+ const e=node('div','hv-metric');const head=node('div','hv-metric-head');head.append(node('span','',label),node('strong','',value));e.append(head);
+ const track=node('div','hv-track');const fill=node('div','hv-fill');fill.style.width=pct+'%';fill.style.background=color;track.append(fill);e.append(track,node('small','',detail));return e;
+ }
+ function level(parent,items,depth,path,materia){
+ const key=['materia','submateria','topico'][depth];const groups=new Map();
+ items.forEach(q=>{const k=q[key]||'Sem classificação';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q);});
+ const grid=node('div',depth===0?'hv-grid':'hv-nested');parent.append(grid);
+ [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).forEach(([name,group])=>{
+ const attempts=group.flatMap(q=>byId.get(q.id)||[]);const correct=attempts.filter(r=>r.acertou).length;const seen=group.filter(q=>byId.has(q.id)).length;
+ const pct=attempts.length?Math.round(100*correct/attempts.length):0;const coverage=Math.round(100*seen/group.length);
+ const color=corMateria(depth===0?name:materia);const id=JSON.stringify([...path,name]);
+ const d=node(depth<2?'details':'div','hv-card');d.style.setProperty('--hv-color',color);d.dataset.path=id;if(depth<2)d.open=opened.has(id);
+ const label=node(depth<2?'summary':'div','hv-summary');const title=node('div','hv-title');title.append(node('strong','',name),node('span','hv-count',group.length+' questões'));label.append(title);
+ const metrics=node('div','hv-metrics');metrics.append(metric('Aproveitamento',attempts.length?pct+'%':'—',pct,color,correct+' acertos · '+(attempts.length-correct)+' erros'),metric('Cobertura',coverage+'%',coverage,'#c8f135',seen+' de '+group.length+' estudadas'));label.append(metrics);d.append(label);grid.append(d);
+ if(depth<2)level(d,group,depth+1,[...path,name],depth===0?name:materia);
+ });
+ }
+ level(root,qs,0,[],null);
+}
+
+function precisaRevisao(id){
+ const rs=respostas.filter(r=>r.questao_id===id).sort((a,b)=>new Date(b.respondida_em)-new Date(a.respondida_em));
+ return rs.some(r=>!r.acertou)&&!(rs[0]?.acertou&&rs[1]?.acertou);
+}
+function atualizarCadastro(p){
+ const el=k=>document.getElementById(p+'-'+k);
+ const qs=questoes.filter(q=>q.materia===el('materia').value);
+ const fill=(k,values)=>{el(k).replaceChildren(...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));};
+ fill('subs',qs.map(q=>q.submateria));fill('topicos',qs.filter(q=>q.submateria===el('submateria').value).map(q=>q.topico));
+ el('ano').disabled=el('origem').value==='Livro';
+}
+function classificacaoForm(p){
+ const val=k=>document.getElementById(p+'-'+k).value.trim();
+ return {ano:val('origem')==='Livro'?null:Number(val('ano')),topico:val('topico'),origem:val('origem')};
+}
+function validarClassificacao(p){
+ const val=k=>document.getElementById(p+'-'+k).value.trim();
+ if(!val('materia')||!val('submateria')||!val('topico')||(val('origem')==='CACD'&&!/^\d{4}$/.test(val('ano')))){toast('Preencha matéria, submatéria, tópico e ano quando aplicável.','error');return false;}return true;
+}
+for(const p of ['f','e'])for(const k of ['materia','submateria','origem'])document.getElementById(p+'-'+k).addEventListener('input',()=>atualizarCadastro(p));
 init();
 </script>
 </body>
