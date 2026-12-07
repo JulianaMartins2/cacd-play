@@ -268,7 +268,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Sub-matéria <span class="optional">(opcional)</span></label>
-      <input type="text" class="form-input" id="f-submateria" placeholder="Ex: Concordância verbal, Tratados internacionais...">
+      <input type="text" class="form-input" id="f-submateria" list="f-subs" placeholder="Ex: Concordância verbal, Tratados internacionais..."><div style="margin-top:12px"><label>Tópico</label><input class="form-input" id="f-topico" list="f-topicos"><datalist id="f-topicos"></datalist><label>Origem</label><select class="form-select" id="f-origem"><option>CACD</option><option>Livro</option></select><datalist id="f-subs"></datalist></div>
     </div>
     <div class="form-group">
       <label class="form-label">Texto de apoio <span class="optional">(opcional)</span></label>
@@ -405,7 +405,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Sub-matéria <span class="optional">(opcional)</span></label>
-      <input type="text" class="form-input" id="e-submateria">
+      <input type="text" class="form-input" id="e-submateria" list="e-subs"><div style="margin-top:12px"><label>Tópico</label><input class="form-input" id="e-topico" list="e-topicos"><datalist id="e-topicos"></datalist><label>Origem</label><select class="form-select" id="e-origem"><option>CACD</option><option>Livro</option></select><datalist id="e-subs"></datalist></div>
     </div>
     <div class="form-group">
       <label class="form-label">Texto de apoio <span class="optional">(opcional)</span></label>
@@ -479,7 +479,7 @@ async function buscarTodos(tabela, coluna, ascendente) {
     const { data, error } = await sb.from(tabela).select('*')
       .order(coluna, { ascending: ascendente })
       .range(de, de + PAGINA - 1);
-    if (error) { console.error('Erro ao carregar ' + tabela + ':', error); break; }
+    if (error) { throw new Error('Erro ao carregar '+tabela+': '+error.message); }
     todos = todos.concat(data || []);
     if (!data || data.length < PAGINA) break; // última página
     de += PAGINA;
@@ -488,8 +488,8 @@ async function buscarTodos(tabela, coluna, ascendente) {
 }
 
 async function carregarDados() {
-  questoes = await buscarTodos('questoes', 'created_at', true);
-  respostas = await buscarTodos('respostas', 'respondida_em', false);
+  try { const [q,r]=await Promise.all([buscarTodos('questoes','created_at',true),buscarTodos('respostas','respondida_em',false)]);questoes=q;respostas=r; } catch(e){toast(e.message,'error');return;}
+  atualizarCadastro('f');
   renderQuestoes();
   renderHome();
   renderRevisao();
@@ -498,7 +498,7 @@ async function carregarDados() {
 }
 
 function popularFiltroAnos() {
-  const anos = [...new Set(questoes.map(q => q.ano))].sort((a,b) => b-a);
+  const anos = [...new Set(questoes.filter(q=>q.ano!=null).map(q => q.ano))].sort((a,b) => b-a);
   ['sim-ano','est-ano'].forEach(id => {
     const sel = document.getElementById(id);
     sel.innerHTML = '<option value="">Todos os anos</option>';
@@ -578,6 +578,7 @@ function processarCSV(file) {
 
 async function importarCSV() {
   if (!csvDados.length) return;
+  if(csvDados.some(r=>!r.materia||!r.submateria||!r.topico||!['CACD','Livro'].includes(r.origem)||!['certo','errado'].includes((r.gabarito||'').toLowerCase())||(r.origem==='CACD'&&!/^\\d{4}$/.test(r.ano||'')))) {toast('CSV inválido: confira matéria, submatéria, tópico, origem, ano e gabarito.', 'error');return;}
   const btn = document.getElementById('btn-importar');
   const prog = document.getElementById('csv-progresso');
   const progTxt = document.getElementById('csv-progresso-txt');
@@ -589,7 +590,9 @@ async function importarCSV() {
   let inseridas = 0, erros = 0;
   for (let i = 0; i < csvDados.length; i += LOTE) {
     const lote = csvDados.slice(i, i + LOTE).map(r => ({
-      ano: parseInt(r.ano) || new Date().getFullYear(),
+      ano: r.origem==='Livro'?null:Number(r.ano),
+      topico:r.topico,
+      origem:r.origem,
       materia: r.materia,
       submateria: r.submateria || null,
       apoio: r.apoio || null,
@@ -639,13 +642,14 @@ function selectGabaritoEdit(v) {
 
 // SALVAR QUESTÃO
 async function salvarQuestao() {
+  if (!validarClassificacao('f')) return;
   const enunciado = document.getElementById('f-enunciado').value.trim();
   if (!enunciado) { toast('Preencha o enunciado', 'error'); return; }
   if (!gabaritoSelecionado) { toast('Selecione o gabarito', 'error'); return; }
   const btn = document.getElementById('btn-salvar');
   btn.textContent = 'Salvando...'; btn.disabled = true;
   const { error } = await sb.from('questoes').insert({
-    ano: parseInt(document.getElementById('f-ano').value),
+    ...classificacaoForm('f'),
     materia: document.getElementById('f-materia').value,
     submateria: document.getElementById('f-submateria').value.trim() || null,
     apoio: document.getElementById('f-apoio').value.trim() || null,
@@ -658,6 +662,7 @@ async function salvarQuestao() {
   document.getElementById('f-enunciado').value = '';
   document.getElementById('f-apoio').value = '';
   document.getElementById('f-submateria').value = '';
+  document.getElementById('f-topico').value='';
   selectGabarito('');
   await carregarDados();
 }
@@ -776,6 +781,9 @@ function abrirEditar(id) {
   document.getElementById('e-ano').value = q.ano;
   document.getElementById('e-materia').value = q.materia;
   document.getElementById('e-submateria').value = q.submateria || '';
+  document.getElementById('e-topico').value=q.topico||'';
+  document.getElementById('e-origem').value=q.origem||'CACD';
+  atualizarCadastro('e');
   document.getElementById('e-apoio').value = q.apoio || '';
   document.getElementById('e-enunciado').value = q.enunciado;
   selectGabaritoEdit(q.gabarito);
@@ -786,12 +794,13 @@ function fecharModal() {
   editandoId = null;
 }
 async function salvarEdicao() {
+  if (!validarClassificacao('e')) return;
   if (!editandoId) return;
   const enunciado = document.getElementById('e-enunciado').value.trim();
   if (!enunciado) { toast('Preencha o enunciado', 'error'); return; }
   if (!gabaritoEditSelecionado) { toast('Selecione o gabarito', 'error'); return; }
   const { error } = await sb.from('questoes').update({
-    ano: parseInt(document.getElementById('e-ano').value),
+    ...classificacaoForm('e'),
     materia: document.getElementById('e-materia').value,
     submateria: document.getElementById('e-submateria').value.trim() || null,
     apoio: document.getElementById('e-apoio').value.trim() || null,
@@ -886,8 +895,9 @@ async function responder(resp) {
   simRespondida = true;
   const q = simuladoQuestoes[simIdx];
   const acertou = resp === q.gabarito;
-  await sb.from('respostas').insert({ questao_id: q.id, acertou });
-  respostas.unshift({ questao_id: q.id, acertou, respondida_em: new Date().toISOString() });
+  const {data,error}=await sb.from('respostas').insert({questao_id:q.id,acertou}).select().single();
+  if(error||!data){simRespondida=false;toast('Não foi possível salvar a resposta. Tente novamente.', 'error');return;}
+  respostas.unshift(data);
   document.getElementById('sim-btns').style.display = 'none';
   const res = document.getElementById('sim-resultado');
   res.style.display = 'block';
@@ -929,8 +939,7 @@ function renderHome() {
 
 // REVISÃO
 function renderRevisao() {
-  const erradasIds = [...new Set(respostas.filter(r => !r.acertou).map(r => r.questao_id))];
-  const erradas = questoes.filter(q => erradasIds.includes(q.id));
+  const erradas = questoes.filter(q=>precisaRevisao(q.id));
   const list = document.getElementById('revisao-list');
   if (!erradas.length) {
     list.innerHTML = '<div class="empty-state"><h3>Nenhuma questão para revisar</h3><p>Continue fazendo simulados!</p></div>';
@@ -1163,6 +1172,26 @@ function renderHierarquiaStats(qs,rs) {
  level(root,qs,0,[],null);
 }
 
+function precisaRevisao(id){
+ const rs=respostas.filter(r=>r.questao_id===id).sort((a,b)=>new Date(b.respondida_em)-new Date(a.respondida_em));
+ return rs.some(r=>!r.acertou)&&!(rs[0]?.acertou&&rs[1]?.acertou);
+}
+function atualizarCadastro(p){
+ const el=k=>document.getElementById(p+'-'+k);
+ const qs=questoes.filter(q=>q.materia===el('materia').value);
+ const fill=(k,values)=>{el(k).replaceChildren(...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));};
+ fill('subs',qs.map(q=>q.submateria));fill('topicos',qs.filter(q=>q.submateria===el('submateria').value).map(q=>q.topico));
+ el('ano').disabled=el('origem').value==='Livro';
+}
+function classificacaoForm(p){
+ const val=k=>document.getElementById(p+'-'+k).value.trim();
+ return {ano:val('origem')==='Livro'?null:Number(val('ano')),topico:val('topico'),origem:val('origem')};
+}
+function validarClassificacao(p){
+ const val=k=>document.getElementById(p+'-'+k).value.trim();
+ if(!val('materia')||!val('submateria')||!val('topico')||(val('origem')==='CACD'&&!/^\d{4}$/.test(val('ano')))){toast('Preencha matéria, submatéria, tópico e ano quando aplicável.','error');return false;}return true;
+}
+for(const p of ['f','e'])for(const k of ['materia','submateria','origem'])document.getElementById(p+'-'+k).addEventListener('input',()=>atualizarCadastro(p));
 init();
 </script>
 </body>
