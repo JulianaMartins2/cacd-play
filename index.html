@@ -276,7 +276,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Enunciado da questão</label>
-      <textarea class="form-textarea" id="f-enunciado" placeholder="Digite o enunciado da questão..." style="min-height:110px"></textarea>
+      <textarea class="form-textarea" id="f-enunciado" placeholder="Digite o enunciado da questão..." style="min-height:110px"></textarea><div style="margin-top:12px"><label for="f-comentario">Comentário do gabarito (opcional)</label><textarea class="form-input" id="f-comentario" rows="4" placeholder="Explicação exibida após responder"></textarea></div>
     </div>
     <div class="form-group">
       <label class="form-label">Gabarito</label>
@@ -413,7 +413,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">Enunciado</label>
-      <textarea class="form-textarea" id="e-enunciado" style="min-height:110px"></textarea>
+      <textarea class="form-textarea" id="e-enunciado" style="min-height:110px"></textarea><div style="margin-top:12px"><label for="e-comentario">Comentário do gabarito (opcional)</label><textarea class="form-input" id="e-comentario" rows="4" placeholder="Explicação exibida após responder"></textarea></div>
     </div>
     <div class="form-group">
       <label class="form-label">Gabarito</label>
@@ -596,6 +596,7 @@ async function importarCSV() {
       materia: r.materia,
       submateria: r.submateria || null,
       apoio: r.apoio || null,
+      comentario: r.comentario || null,
       enunciado: r.enunciado,
       gabarito: r.gabarito.toLowerCase().startsWith('c') ? 'certo' : 'errado'
     }));
@@ -653,6 +654,7 @@ async function salvarQuestao() {
     materia: document.getElementById('f-materia').value,
     submateria: document.getElementById('f-submateria').value.trim() || null,
     apoio: document.getElementById('f-apoio').value.trim() || null,
+    comentario: document.getElementById('f-comentario').value.trim() || null,
     enunciado,
     gabarito: gabaritoSelecionado
   });
@@ -661,6 +663,7 @@ async function salvarQuestao() {
   toast('Questão salva!', 'success');
   document.getElementById('f-enunciado').value = '';
   document.getElementById('f-apoio').value = '';
+  document.getElementById('f-comentario').value = '';
   document.getElementById('f-submateria').value = '';
   document.getElementById('f-topico').value='';
   selectGabarito('');
@@ -785,6 +788,7 @@ function abrirEditar(id) {
   document.getElementById('e-origem').value=q.origem||'CACD';
   atualizarCadastro('e');
   document.getElementById('e-apoio').value = q.apoio || '';
+  document.getElementById('e-comentario').value = q.comentario || '';
   document.getElementById('e-enunciado').value = q.enunciado;
   selectGabaritoEdit(q.gabarito);
   document.getElementById('modal-editar').classList.add('open');
@@ -804,6 +808,7 @@ async function salvarEdicao() {
     materia: document.getElementById('e-materia').value,
     submateria: document.getElementById('e-submateria').value.trim() || null,
     apoio: document.getElementById('e-apoio').value.trim() || null,
+    comentario: document.getElementById('e-comentario').value.trim() || null,
     enunciado,
     gabarito: gabaritoEditSelecionado
   }).eq('id', editandoId);
@@ -908,6 +913,7 @@ async function responder(resp) {
       <div class="gabarito-reveal" style="color:var(--muted)">Gabarito: <strong style="color:${q.gabarito==='certo'?'var(--green)':'var(--red)'}">${q.gabarito==='certo'?'Certo':'Errado'}</strong></div>
       <button class="btn-next" onclick="proximaQuestao()">Próxima →</button>
     </div>`;
+  if(q.comentario){const box=document.createElement('div');box.style.cssText='padding:16px;margin:12px 0;background:var(--bg3);border:1px solid var(--border);border-radius:10px;text-align:left;white-space:pre-wrap';const heading=document.createElement('strong');heading.textContent='Comentário do gabarito';const body=document.createElement('div');body.style.marginTop='8px';body.textContent=q.comentario;box.append(heading,body);const next=res.querySelector('.btn-next');next.before(box);}
   renderHome();
 }
 
