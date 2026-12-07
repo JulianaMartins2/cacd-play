@@ -310,7 +310,7 @@
       <option>Direito</option><option>Inglês</option><option>Espanhol</option>
       <option>Economia</option><option>Política Internacional</option>
     </select>
-    <select class="form-select" id="sim-ano" style="width:auto" onchange="carregarSimulado()">
+    <select class="form-select" id="sim-sub" onchange="carregarSimulado()" aria-label="Submatéria"></select><select class="form-select" id="sim-top" onchange="carregarSimulado()" aria-label="Tópico"></select><select class="form-select" id="sim-origem" onchange="carregarSimulado()" aria-label="Origem"><option value="">Todas as origens</option><option>CACD</option><option>Livro</option></select><select class="form-select" id="sim-ano" style="width:auto" onchange="carregarSimulado()">
       <option value="">Todos os anos</option>
     </select>
     <select class="form-select" id="sim-vistas" style="width:auto" onchange="carregarSimulado()">
@@ -344,7 +344,7 @@
       <option>Direito</option><option>Inglês</option><option>Espanhol</option>
       <option>Economia</option><option>Política Internacional</option>
     </select>
-    <select class="form-select" id="est-ano" style="width:auto" onchange="renderEstatisticas()">
+    <select class="form-select" id="est-sub" onchange="renderEstatisticas()" aria-label="Submatéria"></select><select class="form-select" id="est-top" onchange="renderEstatisticas()" aria-label="Tópico"></select><select class="form-select" id="est-origem" onchange="renderEstatisticas()" aria-label="Origem"><option value="">Todas as origens</option><option>CACD</option><option>Livro</option></select><select class="form-select" id="est-ano" style="width:auto" onchange="renderEstatisticas()">
       <option value="">Todos os anos</option>
     </select>
   </div>
@@ -806,11 +806,12 @@ function cancelarEdicao() { fecharModal(); }
 
 // SIMULADO
 function carregarSimulado() {
+  atualizarHierarquia('sim');
   const mat = document.getElementById('sim-materia').value;
   const ano = document.getElementById('sim-ano').value;
   const vistas = document.getElementById('sim-vistas').value;
   const idsRespondidas = new Set(respostas.map(r => r.questao_id));
-  let pool = [...questoes];
+  let pool = filtrarHierarquia('sim', questoes);
   if (mat) pool = pool.filter(q => q.materia === mat);
   if (ano) pool = pool.filter(q => String(q.ano) === ano);
 
@@ -964,9 +965,10 @@ function corMateria(m) { return MATERIA_CORES[m] || '#888'; }
 
 // ESTATÍSTICAS
 function renderEstatisticas() {
+  atualizarHierarquia('est');
   const mat = document.getElementById('est-materia')?.value || '';
   const ano = document.getElementById('est-ano')?.value || '';
-  let qpool = [...questoes];
+  let qpool = filtrarHierarquia('est', questoes);
   if (mat) qpool = qpool.filter(q => q.materia === mat);
   if (ano) qpool = qpool.filter(q => String(q.ano) === ano);
   const qIds = new Set(qpool.map(q => q.id));
@@ -986,6 +988,7 @@ function renderEstatisticas() {
     <div class="stat-card"><div class="stat-label">Aproveitamento</div><div class="stat-value" style="color:${pct>=meta?'var(--green)':'var(--red)'}">${total?pct+'%':'—'}</div></div>
   `;
 
+  renderHierarquiaStats(qpool, pool);
   // Meta status
   const metaStatus = document.getElementById('meta-status');
   if (metaStatus) {
@@ -1111,6 +1114,42 @@ function renderEstatisticas() {
 
 document.getElementById('meta-input')?.addEventListener('input', renderEstatisticas);
 
+function atualizarHierarquia(p) {
+ const el = k => document.getElementById(p+'-'+k);
+ const fill = (node, values, label) => {
+   const old=node.value; node.replaceChildren(new Option(label,''));
+   [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(v=>node.add(new Option(v,v)));
+   if ([...node.options].some(o=>o.value===old)) node.value=old;
+ };
+ const qs=questoes.filter(q=>!el('materia').value||q.materia===el('materia').value);
+ fill(el('sub'),qs.map(q=>q.submateria),'Todas as submatérias');
+ fill(el('top'),qs.filter(q=>!el('sub').value||q.submateria===el('sub').value).map(q=>q.topico),'Todos os tópicos');
+ el('ano').disabled=el('origem').value==='Livro';
+ if(el('ano').disabled) el('ano').value='';
+}
+function filtrarHierarquia(p,qs) {
+ const val=k=>document.getElementById(p+'-'+k).value;
+ return qs.filter(q=>(!val('sub')||q.submateria===val('sub'))&&(!val('top')||q.topico===val('top'))&&(!val('origem')||q.origem===val('origem')));
+}
+function renderHierarquiaStats(qs,rs) {
+ const anchor=document.getElementById('est-barras-materia');
+ let root=document.getElementById('est-hierarquia-v2');
+ if(!root){root=document.createElement('div');root.id='est-hierarquia-v2';anchor.after(root);}
+ root.replaceChildren();
+ const h=document.createElement('h3');h.textContent='Desempenho e cobertura por classificação';root.append(h);
+ const byId=new Map();rs.forEach(r=>{if(!byId.has(r.questao_id))byId.set(r.questao_id,[]);byId.get(r.questao_id).push(r);});
+ function level(parent,items,depth){
+ const key=['materia','submateria','topico'][depth];const groups=new Map();
+ items.forEach(q=>{const k=q[key]||'Sem classificação';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q);});
+ [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).forEach(([name,group])=>{
+ const attempts=group.flatMap(q=>byId.get(q.id)||[]);const correct=attempts.filter(r=>r.acertou).length;const seen=group.filter(q=>byId.has(q.id)).length;
+ const d=document.createElement(depth<2?'details':'div');d.style.cssText='margin:8px 0;padding:8px;border-left:2px solid var(--green)';
+ const label=document.createElement(depth<2?'summary':'div');label.textContent=name+' · '+(attempts.length?Math.round(100*correct/attempts.length)+'%':'Sem respostas')+' · '+seen+'/'+group.length+' estudadas · '+(attempts.length-correct)+' erros / '+attempts.length+' tentativas';d.append(label);parent.append(d);
+ if(depth<2)level(d,group,depth+1);
+ });
+ }
+ level(root,qs,0);
+}
 init();
 </script>
 </body>
