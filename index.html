@@ -170,6 +170,7 @@
   .btn-apagar-sel { margin-left:auto; background:#3a1414; color:#ff6b6b; border:1px solid #5a1f1f; padding:8px 14px; border-radius:8px; font-family:inherit; font-weight:600; font-size:13px; cursor:pointer; }
   .btn-apagar-sel:disabled { opacity:.45; cursor:default; }
   .btn-apagar-sel:not(:disabled):hover { background:#4a1a1a; }
+#est-hierarquia-v2{margin:32px 0}.hv-hint{color:var(--muted);font-size:13px;margin:8px 0 18px}.hv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.hv-card{min-width:0;background:#151515;border:1px solid #303030;border-top:3px solid var(--hv-color);border-radius:12px;padding:14px}.hv-grid>details[open]{grid-column:1/-1}.hv-summary{display:block;list-style:none}.hv-summary::-webkit-details-marker{display:none}details>.hv-summary{cursor:pointer}details>.hv-summary .hv-title:after{content:'+';color:var(--hv-color);font-size:20px}details[open]>.hv-summary .hv-title:after{content:'−'}.hv-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--hv-color);font-size:16px}.hv-title strong{flex:1}.hv-count{font-size:11px;color:#aaa;white-space:nowrap}.hv-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hv-metric-head{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#bbb}.hv-metric-head strong{font-size:17px;color:#eee}.hv-track{height:8px;background:#303030;border-radius:6px;overflow:hidden;margin:6px 0}.hv-fill{height:100%;border-radius:6px}.hv-metric small{font-size:11px;color:#aaa}.hv-nested{display:grid;gap:10px;margin-top:14px;padding-left:12px;border-left:1px solid #383838}.hv-nested .hv-card{background:#101010;border-top-width:1px;border-left:3px solid var(--hv-color)}@media(max-width:720px){.hv-grid{grid-template-columns:1fr}.hv-metrics{gap:8px}.hv-title{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1134,22 +1135,34 @@ function filtrarHierarquia(p,qs) {
 function renderHierarquiaStats(qs,rs) {
  const anchor=document.getElementById('est-barras-materia');
  let root=document.getElementById('est-hierarquia-v2');
- if(!root){root=document.createElement('div');root.id='est-hierarquia-v2';anchor.after(root);}
+ if(!root){root=document.createElement('section');root.id='est-hierarquia-v2';anchor.after(root);}
+ const opened=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.path));
  root.replaceChildren();
  const h=document.createElement('h3');h.textContent='Desempenho e cobertura por classificação';root.append(h);
+ const hint=document.createElement('p');hint.className='hv-hint';hint.textContent='Expanda uma matéria para explorar submatérias e tópicos. Cobertura = questões únicas respondidas.';root.append(hint);
  const byId=new Map();rs.forEach(r=>{if(!byId.has(r.questao_id))byId.set(r.questao_id,[]);byId.get(r.questao_id).push(r);});
- function level(parent,items,depth){
+ const node=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
+ function metric(label,value,pct,color,detail){
+ const e=node('div','hv-metric');const head=node('div','hv-metric-head');head.append(node('span','',label),node('strong','',value));e.append(head);
+ const track=node('div','hv-track');const fill=node('div','hv-fill');fill.style.width=pct+'%';fill.style.background=color;track.append(fill);e.append(track,node('small','',detail));return e;
+ }
+ function level(parent,items,depth,path,materia){
  const key=['materia','submateria','topico'][depth];const groups=new Map();
  items.forEach(q=>{const k=q[key]||'Sem classificação';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q);});
+ const grid=node('div',depth===0?'hv-grid':'hv-nested');parent.append(grid);
  [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).forEach(([name,group])=>{
  const attempts=group.flatMap(q=>byId.get(q.id)||[]);const correct=attempts.filter(r=>r.acertou).length;const seen=group.filter(q=>byId.has(q.id)).length;
- const d=document.createElement(depth<2?'details':'div');d.style.cssText='margin:8px 0;padding:8px;border-left:2px solid var(--green)';
- const label=document.createElement(depth<2?'summary':'div');label.textContent=name+' · '+(attempts.length?Math.round(100*correct/attempts.length)+'%':'Sem respostas')+' · '+seen+'/'+group.length+' estudadas · '+(attempts.length-correct)+' erros / '+attempts.length+' tentativas';d.append(label);parent.append(d);
- if(depth<2)level(d,group,depth+1);
+ const pct=attempts.length?Math.round(100*correct/attempts.length):0;const coverage=Math.round(100*seen/group.length);
+ const color=corMateria(depth===0?name:materia);const id=JSON.stringify([...path,name]);
+ const d=node(depth<2?'details':'div','hv-card');d.style.setProperty('--hv-color',color);d.dataset.path=id;if(depth<2)d.open=opened.has(id);
+ const label=node(depth<2?'summary':'div','hv-summary');const title=node('div','hv-title');title.append(node('strong','',name),node('span','hv-count',group.length+' questões'));label.append(title);
+ const metrics=node('div','hv-metrics');metrics.append(metric('Aproveitamento',attempts.length?pct+'%':'—',pct,color,correct+' acertos · '+(attempts.length-correct)+' erros'),metric('Cobertura',coverage+'%',coverage,'#c8f135',seen+' de '+group.length+' estudadas'));label.append(metrics);d.append(label);grid.append(d);
+ if(depth<2)level(d,group,depth+1,[...path,name],depth===0?name:materia);
  });
  }
- level(root,qs,0);
+ level(root,qs,0,[],null);
 }
+
 init();
 </script>
 </body>
