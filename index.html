@@ -578,7 +578,7 @@ function processarCSV(file) {
 
 async function importarCSV() {
   if (!csvDados.length) return;
-  if(csvDados.some(r=>!r.materia||!r.submateria||!r.topico||!['CACD','Livro'].includes(r.origem)||!['certo','errado'].includes((r.gabarito||'').toLowerCase())||(r.origem==='CACD'&&!/^\\d{4}$/.test(r.ano||'')))) {toast('CSV inválido: confira matéria, submatéria, tópico, origem, ano e gabarito.', 'error');return;}
+  if(csvDados.some(r=>!r.materia||!r.submateria||!r.topico||!['CACD','Livro'].includes(r.origem)||!['certo','errado'].includes((r.gabarito||'').toLowerCase())||(r.origem==='CACD'&&!/^\d{4}$/.test(r.ano||'')))) {toast('CSV inválido: confira matéria, submatéria, tópico, origem, ano e gabarito.', 'error');return;}
   const btn = document.getElementById('btn-importar');
   const prog = document.getElementById('csv-progresso');
   const progTxt = document.getElementById('csv-progresso-txt');
